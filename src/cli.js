@@ -23,7 +23,9 @@ Para dejar el bot funcionando (sesión viva + vigilante + Telegram): npm start
   bajar <url> [subcarpeta]   descarga los archivos de una página
   archivo <ruta>             texto de un PDF / XLSX / TXT
   pdf <html> <salida> [pie]  convierte HTML en PDF A4
-  entregar <cmid> <archivo>  prepara la entrega y pide tu aprobación (aquí o en Telegram)
+  entregar <cmid> <archivo> [--simulacro]
+                             prepara la entrega y pide tu aprobación (aquí o en Telegram);
+                             con --simulacro hace todo el recorrido pero NO se puede guardar
   revisar                    busca actividades nuevas y avisa por Telegram
   telegram-id                te dice el chat id para el .env
   telegram-prueba            manda un mensaje de prueba a tu Telegram`;
@@ -72,8 +74,10 @@ const comandos = {
   async pdf([html, salida, pie]) {
     mostrar(await archivos.generarPdf(html, path.isAbsolute(salida) ? salida : path.join(carpeta('pdf'), salida), pie));
   },
-  async entregar([cmid, archivo]) {
-    const sol = await solicitarEntrega(cmid, archivo);
+  async entregar([cmid, archivo, opcion]) {
+    const simulacro = opcion === '--simulacro';
+    const sol = await solicitarEntrega(cmid, archivo, { simulacro });
+    if (simulacro) console.log('🧪 SIMULACRO: es imposible guardar esta entrega.');
     console.log(`Preparada: ${sol.titulo}\nArchivos: ${sol.archivos.join(', ')}\nCaptura: ${sol.captura}`);
     if (sol.canal === 'telegram') {
       console.log('Te llegó la captura a Telegram: aprueba o cancela desde ahí.');

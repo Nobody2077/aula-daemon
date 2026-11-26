@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config, carpeta, exigirMoodle } from './config.js';
-import { conPestana, conContexto, irA, capturar } from './navegador.js';
+import { conPestana, conContexto, irA, capturar, fijarTamano } from './navegador.js';
 
 const url = (ruta) => {
   exigirMoodle();
@@ -33,6 +33,18 @@ async function ajax(page, metodo, args) {
     { metodo, args },
   );
 }
+
+// Nombre de la actividad: el primer h1/h2 VISIBLE (los temas meten encabezados ocultos como
+// "Blocks" para lectores de pantalla). Si no hay, sale del título de la pestaña:
+// "Curso: Actividad - Acción | Sitio".
+const tituloActividad = (page) =>
+  page.evaluate(() => {
+    const visible = [...document.querySelectorAll('#page-header h1, .page-header-headings, #region-main h1, #region-main h2')]
+      .find((h) => !h.classList.contains('visually-hidden') && !h.classList.contains('sr-only') && h.offsetParent && h.innerText.trim());
+    if (visible) return visible.innerText.trim();
+    const t = document.title.split(' | ')[0];
+    return t.slice(t.indexOf(': ') + 2).replace(/ - [^-]+$/, '').trim();
+  });
 
 // Solo dejamos navegar dentro del Moodle configurado (la sesión no se usa en otros sitios).
 function dentroDeMoodle(direccion) {
@@ -81,19 +93,16 @@ export async function pendientes({ dias = 30, atrasadas = 14 } = {}) {
 export async function estadoTarea(cmid) {
   return conPestana(async (page) => {
     await irA(page, url(`/mod/assign/view.php?id=${cmid}`));
-    return page.evaluate(() => {
+    const datos = await page.evaluate(() => {
       const main = document.querySelector('#region-main') || document.body;
       const filas = [...main.querySelectorAll('.submissionstatustable tr, .generaltable tr')]
         .map((tr) => [tr.querySelector('th')?.innerText.trim(), tr.querySelector('td')?.innerText.trim()])
         .filter(([k, v]) => k && v)
         .map(([k, v]) => `${k}: ${v.replace(/\s+/g, ' ')}`);
       const fechas = main.querySelector('[data-region="activity-dates"], .activity-dates')?.innerText || '';
-      return {
-        titulo: document.querySelector('#region-main h2, .page-header-headings h1')?.innerText.trim() || document.title,
-        fechas: fechas.replace(/\n+/g, ' | '),
-        estado: [...new Set(filas)],
-      };
+      return { fechas: fechas.replace(/\n+/g, ' | '), estado: [...new Set(filas)] };
     });
+    return { titulo: await tituloActividad(page), ...datos };
   });
 }
 
@@ -155,8 +164,9 @@ export async function prepararEntrega(cmid, archivo) {
 
     const page = await ctx.newPage();
     try {
+      await fijarTamano(page); // escritorio durante todo el trabajo (los clics no chocan con el menú)
       await irA(page, url(`/mod/assign/view.php?id=${cmid}&action=editsubmission`), 'networkidle');
-      const titulo = await page.locator('#region-main h2').first().innerText().catch(() => `Tarea ${cmid}`);
+      const titulo = (await tituloActividad(page).catch(() => '')) || `Tarea ${cmid}`;
 
       // Gestor de archivos de Moodle (YUI): esperar a que cargue antes de tocarlo
       await page.locator('.filemanager.fm-loaded').first().waitFor();
@@ -199,6 +209,7 @@ export async function confirmarEntrega(cmid) {
   return conContexto(async (ctx) => {
     const page = ctx.pages().find((p) => esEdicion(p, cmid));
     if (!page) throw new Error(`No hay ninguna entrega preparada para la tarea ${cmid}`);
+    await fijarTamano(page);
     await page.locator('#id_submitbutton').click();
     await page.waitForLoadState('domcontentloaded');
     const estado = (await page.locator('.submissionstatustable').innerText().catch(() => ''))

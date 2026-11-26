@@ -79,6 +79,7 @@ export async function conPestana(fn) {
   const { browser, ctx } = await conectar();
   const page = await ctx.newPage();
   try {
+    await fijarTamano(page); // la pestaña se cierra al final, no hace falta soltarlo
     return await fn(page, ctx);
   } finally {
     await page.close().catch(() => {});
@@ -100,17 +101,27 @@ export async function conContexto(fn) {
 // monitor de ancho x alto (como el modo responsive de F12), tomamos la foto y lo quitamos.
 // `foco` = selector que debe quedar a la vista en la foto (p. ej. el gestor de archivos).
 export async function capturar(page, ruta, { ancho = 1280, alto = 1000, foco } = {}) {
-  const cdp = await page.context().newCDPSession(page);
+  const soltar = await fijarTamano(page, ancho, alto);
   try {
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: ancho, height: alto, deviceScaleFactor: 1, mobile: false });
-    await page.waitForTimeout(500); // que el tema reacomode el diseño al nuevo tamaño
     if (foco) await page.locator(foco).first().scrollIntoViewIfNeeded().catch(() => {});
     await page.screenshot({ path: ruta });
   } finally {
-    await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
-    await cdp.detach().catch(() => {});
+    await soltar();
   }
   return ruta;
+}
+
+// Hace que una pestaña se comporte como un monitor de escritorio aunque tu ventana sea chica.
+// Sin esto, con la ventana reducida el tema pasa a diseño "móvil" y su menú lateral queda
+// ENCIMA de los botones: los clics chocan contra el menú. Devuelve una función para soltarlo.
+export async function fijarTamano(page, ancho = 1280, alto = 1000) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: ancho, height: alto, deviceScaleFactor: 1, mobile: false });
+  await page.waitForTimeout(500); // que el tema reacomode el diseño al nuevo tamaño
+  return async () => {
+    await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
+    await cdp.detach().catch(() => {});
+  };
 }
 
 export async function irA(page, url, waitUntil = 'domcontentloaded') {

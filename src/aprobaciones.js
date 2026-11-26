@@ -30,17 +30,25 @@ export function servicioVivo() {
   }
 }
 
-export async function solicitarEntrega(cmid, archivo) {
+// simulacro: hace todo el recorrido real (abrir, adjuntar, capturar) pero es IMPOSIBLE guardar.
+// Sirve para probar con tareas reales sin riesgo y para hacer demostraciones.
+export async function solicitarEntrega(cmid, archivo, { simulacro = false } = {}) {
   cmid = Number(cmid);
   const prep = await moodle.prepararEntrega(cmid, archivo);
-  const sol = { ...prep, estado: 'esperando', resultado: null, creada: new Date().toISOString() };
+  const sol = { ...prep, simulacro, estado: 'esperando', resultado: null, creada: new Date().toISOString() };
   guardar(sol);
 
   if (telegramActivo()) {
     await tg.foto(
       prep.captura,
-      `📝 Entrega lista para revisar\n${prep.titulo}\nArchivo: ${prep.archivos.join(', ')}\n\n¿La entrego?`,
-      { botones: [[{ text: '✅ Entregar', callback_data: `si:${cmid}` }, { text: '❌ Cancelar', callback_data: `no:${cmid}` }]] },
+      simulacro
+        ? `🧪 SIMULACRO (no se puede entregar)\n${prep.titulo}\nArchivo: ${prep.archivos.join(', ')}\n\nRevisa la captura y cancela.`
+        : `📝 Entrega lista para revisar\n${prep.titulo}\nArchivo: ${prep.archivos.join(', ')}\n\n¿La entrego?`,
+      {
+        botones: simulacro
+          ? [[{ text: '❌ Cancelar simulacro', callback_data: `no:${cmid}` }]]
+          : [[{ text: '✅ Entregar', callback_data: `si:${cmid}` }, { text: '❌ Cancelar', callback_data: `no:${cmid}` }]],
+      },
     );
     sol.canal = 'telegram';
   } else {
@@ -56,6 +64,9 @@ export async function decidir(cmid, aprobar) {
   const sol = estadoSolicitud(cmid);
   if (!sol || sol.estado !== 'esperando') {
     return { error: `No hay una entrega esperando aprobación para la tarea ${cmid}` };
+  }
+  if (aprobar && sol.simulacro) {
+    return { error: 'Es un simulacro: no se puede entregar. Cancélalo.' };
   }
   if (!aprobar) {
     await moodle.cancelarEntrega(cmid);
