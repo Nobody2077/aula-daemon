@@ -5,19 +5,36 @@
 //   (no la IA) el que ejecuta "Guardar cambios".
 // - Sin Telegram: la IA solo puede confirmar después de que el estudiante diga "sí" en el chat,
 //   y la app de IA (Claude Code, Gemini CLI…) además pide permiso antes de usar la herramienta.
+import fs from 'node:fs';
+import path from 'node:path';
 import * as tg from './telegram.js';
 import * as moodle from './moodle.js';
-import { telegramActivo } from './config.js';
+import { carpeta, telegramActivo } from './config.js';
 
-const solicitudes = new Map(); // cmid -> { titulo, archivos, estado, resultado, creada }
+// Las solicitudes viven en un archivo (no en memoria) porque las comparten dos procesos:
+// el servidor MCP (que las crea) y el servicio (que recibe el botón de Telegram).
+const archivo = () => path.join(carpeta(), 'solicitudes.json');
+const todas = () => { try { return JSON.parse(fs.readFileSync(archivo(), 'utf8')); } catch { return {}; } };
+const guardar = (sol) => fs.writeFileSync(archivo(), JSON.stringify({ ...todas(), [sol.cmid]: sol }, null, 2));
 
-export const estadoSolicitud = (cmid) => solicitudes.get(Number(cmid)) || null;
+export const estadoSolicitud = (cmid) => todas()[Number(cmid)] || null;
+
+// ¿Está corriendo el servicio (npm start)? Él deja su pid y la hora en datos/servicio.json.
+export function servicioVivo() {
+  try {
+    const { pid, ts } = JSON.parse(fs.readFileSync(path.join(carpeta(), 'servicio.json'), 'utf8'));
+    process.kill(pid, 0); // lanza error si ese proceso ya no existe
+    return Date.now() - ts < 3 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
 
 export async function solicitarEntrega(cmid, archivo) {
   cmid = Number(cmid);
   const prep = await moodle.prepararEntrega(cmid, archivo);
   const sol = { ...prep, estado: 'esperando', resultado: null, creada: new Date().toISOString() };
-  solicitudes.set(cmid, sol);
+  guardar(sol);
 
   if (telegramActivo()) {
     await tg.foto(
@@ -29,22 +46,25 @@ export async function solicitarEntrega(cmid, archivo) {
   } else {
     sol.canal = 'chat';
   }
+  guardar(sol);
   return sol;
 }
 
 // Ejecuta la decisión humana. Desde Telegram la llama el botón; sin Telegram, la herramienta MCP.
 export async function decidir(cmid, aprobar) {
   cmid = Number(cmid);
-  const sol = solicitudes.get(cmid);
+  const sol = estadoSolicitud(cmid);
   if (!sol || sol.estado !== 'esperando') {
     return { error: `No hay una entrega esperando aprobación para la tarea ${cmid}` };
   }
   if (!aprobar) {
     await moodle.cancelarEntrega(cmid);
     sol.estado = 'cancelada';
+    guardar(sol);
     return sol;
   }
   sol.estado = 'guardando';
+  guardar(sol); // marca antes de actuar: un doble clic no guarda dos veces
   try {
     sol.resultado = await moodle.confirmarEntrega(cmid);
     sol.estado = 'entregada';
@@ -52,43 +72,8 @@ export async function decidir(cmid, aprobar) {
     sol.estado = 'error';
     sol.resultado = { error: err.message };
   }
+  guardar(sol);
   return sol;
 }
 
-const AYUDA = `🤖 MoodleBot — comandos:
-/pendientes — tareas y fechas de los próximos 14 días
-/captura — foto de lo que ve ahora el navegador del bot
-/solicitudes — entregas esperando tu aprobación
-/ayuda — este mensaje`;
-
-// Atiende lo que llega desde Telegram (solo del chat autorizado).
-export async function manejarTelegram(ev) {
-  if (ev.tipo === 'boton') {
-    const [accion, cmid] = ev.datos.split(':');
-    await tg.quitarBotones(ev.query.message); // evita doble clic
-    await tg.responderBoton(ev.query.id, accion === 'si' ? 'Entregando…' : 'Cancelando…');
-    const sol = await decidir(cmid, accion === 'si');
-    if (sol.error) return tg.mensaje('⚠️ ' + sol.error);
-    if (sol.estado === 'cancelada') return tg.mensaje(`❌ Entrega cancelada: ${sol.titulo}. No se guardó nada.`);
-    if (sol.estado === 'error') return tg.mensaje(`⚠️ No se pudo entregar ${sol.titulo}: ${sol.resultado.error}`);
-    return tg.foto(sol.resultado.captura, `✅ Entregada: ${sol.titulo}${sol.resultado.aviso ? '\n⚠️ ' + sol.resultado.aviso : ''}`);
-  }
-
-  const comando = ev.texto.split(/\s|@/)[0].toLowerCase();
-  if (comando === '/pendientes') {
-    const lista = await moodle.pendientes({ dias: 14, atrasadas: 7 });
-    if (!lista.length) return tg.mensaje('🎉 No tienes nada pendiente en los próximos 14 días.');
-    return tg.mensaje(
-      lista.map((p) => `${p.atrasada ? '🔴' : '🟡'} ${p.vence} — ${p.nombre}\n   ${p.curso}`).join('\n'),
-    );
-  }
-  if (comando === '/captura') {
-    const { captura, url } = await moodle.capturaActual();
-    return tg.foto(captura, url);
-  }
-  if (comando === '/solicitudes') {
-    const esperando = [...solicitudes.values()].filter((s) => s.estado === 'esperando');
-    return tg.mensaje(esperando.length ? esperando.map((s) => `⏳ ${s.titulo} (${s.archivos.join(', ')})`).join('\n') : 'No hay entregas esperando.');
-  }
-  return tg.mensaje(AYUDA);
-}
+export const solicitudesEsperando = () => Object.values(todas()).filter((s) => s.estado === 'esperando');

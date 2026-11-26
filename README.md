@@ -25,8 +25,10 @@ te ayuda a entenderlos, da formato a tus documentos y prepara tus entregas.
 | 📖 **Leer** | Consignas, foros y páginas del curso; materiales en PDF y Excel |
 | 📥 **Descargar** | Los archivos adjuntos de una actividad |
 | 📄 **PDF** | Convierte tu documento HTML en un PDF A4 con pie de página |
+| 🔔 **Vigilante** | Te avisa por Telegram cuando aparece una actividad nueva o cambia una fecha |
+| 🔑 **Sesión siempre viva** | Latido cada 15 min y reingreso automático si tu Moodle usa "Ingresar con Google/Microsoft" |
 | 📝 **Entregar con aprobación** | Prepara la entrega, te manda la captura y espera tu ✅ |
-| 📱 **Telegram** | Ves lo que hace el bot, pides `/pendientes` o una `/captura` desde el celular |
+| 📱 **Desde el celular** | `/entregar` un trabajo tuyo, `/foro` con tu respuesta, `/pendientes`, `/captura` |
 
 ## 🎓 Uso responsable (léelo, en serio)
 
@@ -36,7 +38,9 @@ MoodleBot es un **asistente de estudio**, no un "haz-mis-tareas".
   no para entregar algo que no escribiste ni revisaste.
 - Revisa las normas de tu universidad sobre el uso de IA. Muchas lo permiten como apoyo
   y piden que lo declares.
-- El bot **no publica en foros** y **no entrega nada sin tu aprobación**: esto es a propósito.
+- El bot **no entrega nada sin tu aprobación** y en los foros **solo publica el texto que tú
+  escribiste**, después de mostrarte la vista previa. La IA no tiene ninguna herramienta para
+  publicar en foros: esto es a propósito.
 - Tu contraseña **nunca** la ve ni la guarda el bot: inicias sesión tú, a mano, en una ventana normal.
 
 ## 🚀 Instalación
@@ -58,11 +62,14 @@ MOODLE_URL=https://aula.tu-universidad.edu
 
 ## ▶️ Uso
 
-**1. Abre el navegador del bot e inicia sesión** (déjalo abierto: si lo cierras, se cierra la sesión):
+**1. Arranca el bot e inicia sesión** en la ventana que se abre (déjala abierta, puedes minimizarla):
 
 ```bash
-npm run login
+npm start
 ```
+
+Esto mantiene tu sesión viva, vigila tu aula y atiende Telegram. Requisitos: tu PC encendida,
+con internet y con esta ventana abierta.
 
 **2. Conecta tu IA**: mira **[docs/IAS.md](docs/IAS.md)**. Hay opciones gratuitas.
 Por ejemplo, con Claude Code:

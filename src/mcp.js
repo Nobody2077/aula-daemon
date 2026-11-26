@@ -12,7 +12,8 @@ import { RAIZ, carpeta, telegramActivo } from './config.js';
 import * as moodle from './moodle.js';
 import * as archivos from './archivos.js';
 import * as tg from './telegram.js';
-import { solicitarEntrega, decidir, estadoSolicitud, manejarTelegram } from './aprobaciones.js';
+import { solicitarEntrega, decidir, estadoSolicitud, servicioVivo } from './aprobaciones.js';
+import { manejarTelegram } from './comandos.js';
 
 console.log = console.error; // por si alguna librería imprime: stdout es del protocolo
 
@@ -132,4 +133,12 @@ herramienta('telegram_avisar', 'Avisar por Telegram', 'Envía un mensaje corto a
 await server.connect(new StdioServerTransport());
 process.stdin.on('close', () => process.exit(0)); // la app de IA se cerró
 console.error('[moodlebot] servidor MCP listo', telegramActivo() ? '(Telegram activo)' : '(sin Telegram)');
-tg.escuchar(manejarTelegram); // botones y comandos del celular
+
+// Telegram admite un solo oyente por bot. Si el servicio (npm start) está vivo, él atiende
+// los botones; si no, los atiende este proceso. Se revisa cada minuto.
+function decidirOyente() {
+  if (servicioVivo()) tg.dejarDeEscuchar();
+  else tg.escuchar(manejarTelegram);
+}
+decidirOyente();
+setInterval(decidirOyente, 60 * 1000);

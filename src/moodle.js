@@ -227,6 +227,49 @@ export async function cancelarEntrega(cmid) {
   });
 }
 
+// --- Foros: el bot solo publica un texto que ESCRIBIÓ el estudiante, tras su aprobación ---
+
+function idDiscusion(direccion) {
+  const d = Number(/^\d+$/.test(String(direccion)) ? direccion : new URL(dentroDeMoodle(direccion)).searchParams.get('d'));
+  if (!d) throw new Error('Necesito el enlace de una discusión del foro (…/mod/forum/discuss.php?d=123)');
+  return d;
+}
+
+// Datos de la discusión para mostrar la vista previa antes de publicar.
+export async function verDiscusion(direccion) {
+  const d = idDiscusion(direccion);
+  return conPestana(async (page) => {
+    await irA(page, url(`/mod/forum/discuss.php?d=${d}`));
+    return page.evaluate((d) => {
+      const post = document.querySelector('[data-post-id]');
+      if (!post) throw new Error('No encontré el mensaje inicial de esa discusión');
+      const asunto = post.querySelector('[data-region-content="forum-post-core-subject"], h3, h4')?.innerText.trim() || '';
+      const foro = document.querySelector('.page-header-headings h1, #page-header h1')?.innerText.trim() || '';
+      return { d, postid: Number(post.dataset.postId), asunto, foro };
+    }, d);
+  });
+}
+
+const aHtml = (texto) =>
+  texto.split(/\n{2,}/).map((p) =>
+    '<p>' + p.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/\n/g, '<br>') + '</p>',
+  ).join('');
+
+// Responde al mensaje inicial con el servicio que usa el botón "Responder" de Moodle.
+export async function responderForo(direccion, texto) {
+  const d = idDiscusion(direccion);
+  return conPestana(async (page) => {
+    await irA(page, url(`/mod/forum/discuss.php?d=${d}`));
+    const postid = Number(await page.locator('[data-post-id]').first().getAttribute('data-post-id'));
+    const asunto = await page.locator('[data-post-id] [data-region-content="forum-post-core-subject"], [data-post-id] h3')
+      .first().innerText().catch(() => '');
+    const r = await ajax(page, 'mod_forum_add_discussion_post', {
+      postid, subject: 'Re: ' + asunto.trim(), message: aHtml(texto), messageformat: 1,
+    });
+    return { d, publicado: r.postid ?? r.post?.id ?? true, url: url(`/mod/forum/discuss.php?d=${d}`) };
+  });
+}
+
 // Foto de lo que se ve ahora mismo en la ventana del bot (para /captura en Telegram).
 export async function capturaActual() {
   return conContexto(async (ctx) => {

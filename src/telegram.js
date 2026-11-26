@@ -60,6 +60,15 @@ export function registrar(texto) {
   mensaje(texto, { silencioso: true }).catch((e) => log(e.message));
 }
 
+// Baja a disco un archivo que te mandaron al bot (la API de bots permite hasta 20 MB).
+export async function descargarArchivo(fileId, destino) {
+  const { file_path } = await llamar('getFile', { file_id: fileId });
+  const r = await fetch(`https://api.telegram.org/file/bot${config.telegram.token}/${file_path}`);
+  if (!r.ok) throw new Error(`No pude bajar el archivo de Telegram (${r.status})`);
+  fs.writeFileSync(destino, Buffer.from(await r.arrayBuffer()));
+  return destino;
+}
+
 export const responderBoton = (id, texto) =>
   llamar('answerCallbackQuery', { callback_query_id: id, text: texto }).catch(() => {});
 
@@ -69,21 +78,27 @@ export const quitarBotones = (msg) =>
 
 // Bucle de "long polling": pregunta a Telegram por novedades (espera hasta 30 s por respuesta).
 // manejar({ tipo: 'boton' | 'comando', ... }) recibe solo lo que viene del chat autorizado.
+// "generacion" identifica al bucle vigente: si se apaga y se vuelve a encender, el bucle
+// viejo nota que ya no es el actual y termina (nunca quedan dos escuchando a la vez).
 let escuchando = false;
+let generacion = 0;
+let offset = 0; // id de la próxima novedad: compartido para no procesar dos veces la misma
 export async function escuchar(manejar) {
   if (!telegramActivo() || escuchando) return;
   escuchando = true;
-  let offset = 0;
-  while (escuchando) {
+  const mia = ++generacion;
+  while (escuchando && mia === generacion) {
     try {
       const novedades = await llamar('getUpdates', { offset, timeout: 30, allowed_updates: ['message', 'callback_query'] });
+      if (mia !== generacion) break; // me apagaron mientras esperaba: que lo atienda el otro
       for (const n of novedades) {
         offset = n.update_id + 1;
         const chat = n.callback_query?.message?.chat?.id ?? n.message?.chat?.id;
         if (String(chat) !== config.telegram.chatId) continue; // desconocido: se ignora
         try {
           if (n.callback_query) await manejar({ tipo: 'boton', datos: n.callback_query.data, query: n.callback_query });
-          else if (n.message?.text) await manejar({ tipo: 'comando', texto: n.message.text.trim() });
+          else if (n.message?.document) await manejar({ tipo: 'archivo', documento: n.message.document });
+          else if (n.message?.text) await manejar({ tipo: 'texto', texto: n.message.text.trim() });
         } catch (err) {
           log('error al manejar:', err.message);
           await mensaje('⚠️ ' + err.message).catch(() => {});
@@ -97,7 +112,7 @@ export async function escuchar(manejar) {
   }
 }
 
-export const dejarDeEscuchar = () => { escuchando = false; };
+export const dejarDeEscuchar = () => { escuchando = false; generacion++; };
 
 // Ayuda para la configuración: espera a que le escribas al bot y te dice tu chat id.
 export async function descubrirChatId() {

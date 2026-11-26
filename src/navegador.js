@@ -24,8 +24,30 @@ export async function abrirNavegador() {
 }
 
 // Logueado = aparece el menú de usuario (Moodle 3.x y 4.x). Mirar la URL no basta.
-export const esperarSesion = (page, ms = 10 * 60 * 1000) =>
-  page.waitForSelector('#user-menu-toggle, .usermenu .userbutton', { timeout: ms });
+const MENU_USUARIO = '#user-menu-toggle, .usermenu .userbutton';
+export const esperarSesion = (page, ms = 10 * 60 * 1000) => page.waitForSelector(MENU_USUARIO, { timeout: ms });
+export const estaLogueado = (page) => page.locator(MENU_USUARIO).first().isVisible().catch(() => false);
+
+// Reingreso sin contraseña: si el Moodle usa "Ingresar con Google/Microsoft", la cookie de
+// ese proveedor sí sobrevive días en el perfil del bot (la de Moodle no). Pulsamos el botón
+// y, si aparece el selector de cuentas, elegimos la cuenta recordada.
+// Si el proveedor pide contraseña o verificación, devolvemos false: eso lo hace el humano.
+export async function reingresarConSSO(page) {
+  const boton = page.locator('a.login-identityprovider-btn, .potentialidp a', { hasText: /google|microsoft|office/i }).first();
+  if (!(await boton.count())) return false;
+  await boton.click();
+  const moodle = new URL(config.moodleUrl).host;
+  const volvio = (u) => u.host === moodle && !/login/.test(u.pathname);
+  try {
+    await page.waitForURL(volvio, { timeout: 10000 });
+  } catch {
+    const cuenta = page.locator('[data-identifier], [data-email]').first(); // selector de cuentas de Google
+    if (!(await cuenta.isVisible().catch(() => false))) return false;
+    await cuenta.click();
+    try { await page.waitForURL(volvio, { timeout: 30000 }); } catch { return false; }
+  }
+  return estaLogueado(page);
+}
 
 export async function conectar() {
   try {

@@ -11,9 +11,20 @@ Con Telegram configurado:
 | Comando | Qué hace |
 |---|---|
 | `/pendientes` | Tus actividades de los próximos 14 días |
+| `/revisar` | Busca ya mismo actividades nuevas (el vigilante lo hace solo cada 30 min) |
+| `/entregar` | Eliges la tarea → le mandas el archivo o eliges uno de tu carpeta de entregas → ves la captura → ✅ |
+| `/foro <enlace>` | Escribes tu respuesta → ves la vista previa → ✅ Publicar |
 | `/captura` | Foto de lo que se ve ahora en el navegador del bot |
 | `/solicitudes` | Entregas esperando tu aprobación |
-| `/ayuda` | Lista de comandos |
+| `/cancelar` | Sale de lo que estés haciendo |
+
+### Ejemplo: estás en el trabajo y no llegas a casa antes del cierre
+
+1. `/entregar` → tocas la tarea.
+2. Le mandas tu PDF al bot (o lo eliges de tu carpeta de entregas; si esa carpeta está
+   sincronizada con Google Drive u OneDrive, puedes subirlo desde el celular).
+3. El bot lo adjunta en Moodle y te manda la captura **sin guardar**.
+4. Revisas y tocas **✅ Entregar**. Te llega la captura final con el estado de la entrega.
 
 No hace falta abrir puertos ni instalar nada en tu PC: el bot le pregunta a Telegram por
 novedades cada pocos segundos (*long polling*).
@@ -42,17 +53,19 @@ Escríbele cualquier cosa a tu bot en Telegram. El comando te mostrará una lín
 **4. Pruébalo:**
 
 ```bash
-npm run telegram
+npm run cli -- telegram-prueba   # te llega "¡Funciona!"
+npm start                        # el bot queda en línea
 ```
 
-Te llegará "🤖 MoodleBot en línea". Escribe `/pendientes`.
+Escribe `/pendientes` en Telegram.
 
 ## ¿Quién escucha a Telegram?
 
-- Mientras tu IA está abierta, el **servidor MCP** atiende los botones y comandos.
-- Sin IA, usa `npm run telegram`.
-- Si hay **dos** abiertos a la vez, Telegram solo deja escuchar a uno: el otro espera y reintenta.
-  Cierra uno de los dos.
+Telegram deja que **un solo** programa escuche a cada bot:
+
+- Si el servicio (`npm start`) está corriendo, él atiende todo.
+- Si no, el servidor MCP de tu IA atiende los botones mientras la IA esté abierta.
+- El servicio deja una "señal de vida" en `datos/servicio.json`; así el MCP sabe cuándo apartarse.
 
 ## Seguridad
 

@@ -13,3 +13,10 @@ datos/
 *.xlsx
 *.png
 !docs/img/*.png
+
+# Videos y audios (los de promoción viven FUERA del repo)
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3

@@ -12,11 +12,11 @@
     "moodlebot": "src/cli.js"
   },
   "scripts": {
+    "start": "node src/servicio.js",
     "login": "node src/cli.js login",
     "cli": "node src/cli.js",
     "mcp": "node src/mcp.js",
-    "telegram": "node src/cli.js telegram",
-    "check": "node --check src/config.js && node --check src/navegador.js && node --check src/moodle.js && node --check src/archivos.js && node --check src/telegram.js && node --check src/aprobaciones.js && node --check src/mcp.js && node --check src/cli.js"
+    "check": "node --check src/config.js && node --check src/navegador.js && node --check src/moodle.js && node --check src/archivos.js && node --check src/telegram.js && node --check src/aprobaciones.js && node --check src/vigilante.js && node --check src/comandos.js && node --check src/servicio.js && node --check src/mcp.js && node --check src/cli.js"
   },
   "keywords": ["moodle", "mcp", "telegram", "playwright", "estudiantes", "asistente"],
   "dependencies": {

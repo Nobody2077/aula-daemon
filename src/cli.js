@@ -7,11 +7,14 @@ import { abrirNavegador, esperarSesion } from './navegador.js';
 import * as moodle from './moodle.js';
 import * as archivos from './archivos.js';
 import * as tg from './telegram.js';
-import { solicitarEntrega, decidir, manejarTelegram } from './aprobaciones.js';
+import { solicitarEntrega, decidir, servicioVivo } from './aprobaciones.js';
+import { manejarTelegram } from './comandos.js';
+import { revisar } from './vigilante.js';
 
 const AYUDA = `MoodleBot — uso: npm run cli -- <comando>  (o: node src/cli.js <comando>)
+Para dejar el bot funcionando (sesión viva + vigilante + Telegram): npm start
 
-  login                      abre el navegador del bot para iniciar sesión (déjalo abierto)
+  login                      solo abre el navegador para iniciar sesión (déjalo abierto)
   diagnostico                revisa la configuración
   cursos                     lista tus cursos
   pendientes [dias]          actividades con fecha (por defecto 30 días)
@@ -21,8 +24,9 @@ const AYUDA = `MoodleBot — uso: npm run cli -- <comando>  (o: node src/cli.js 
   archivo <ruta>             texto de un PDF / XLSX / TXT
   pdf <html> <salida> [pie]  convierte HTML en PDF A4
   entregar <cmid> <archivo>  prepara la entrega y pide tu aprobación (aquí o en Telegram)
+  revisar                    busca actividades nuevas y avisa por Telegram
   telegram-id                te dice el chat id para el .env
-  telegram                   deja el bot de Telegram escuchando (sin IA)`;
+  telegram-prueba            manda un mensaje de prueba a tu Telegram`;
 
 const [cmd, ...args] = process.argv.slice(2);
 const mostrar = (d) => console.log(typeof d === 'string' ? d : JSON.stringify(d, null, 2));
@@ -38,7 +42,7 @@ const comandos = {
   async login() {
     const { ctx, page } = await abrirNavegador();
     console.log('Inicia sesión en la ventana del navegador…');
-    await esperarSesion(page);
+    await esperarSesion(page, 0); // 0 = sin límite: espera lo que tarde la persona
     console.log(`SESIÓN LISTA (puerto ${config.puertoCdp}). No cierres la ventana: si la cierras, se cierra la sesión.`);
     ctx.on('close', () => process.exit(0));
   },
@@ -72,7 +76,9 @@ const comandos = {
     const sol = await solicitarEntrega(cmid, archivo);
     console.log(`Preparada: ${sol.titulo}\nArchivos: ${sol.archivos.join(', ')}\nCaptura: ${sol.captura}`);
     if (sol.canal === 'telegram') {
-      console.log('Te llegó la captura a Telegram: aprueba o cancela desde ahí (Ctrl+C para salir).');
+      console.log('Te llegó la captura a Telegram: aprueba o cancela desde ahí.');
+      if (servicioVivo()) return console.log('El servicio (npm start) atenderá tu respuesta.');
+      console.log('(Esperando tu respuesta… Ctrl+C para salir)');
       return tg.escuchar(async (ev) => {
         await manejarTelegram(ev);
         if (ev.tipo === 'boton') process.exit(0);
@@ -85,11 +91,13 @@ const comandos = {
     const r = await tg.descubrirChatId();
     console.log(`\nHola ${r.nombre}. Pon esto en tu .env:\nTELEGRAM_CHAT_ID=${r.chatId}`);
   },
-  async telegram() {
+  async 'telegram-prueba'() {
     if (!telegramActivo()) throw new Error('Falta TELEGRAM_TOKEN o TELEGRAM_CHAT_ID en el .env');
-    console.log('Bot de Telegram escuchando (Ctrl+C para salir)…');
-    await tg.mensaje('🤖 MoodleBot en línea. Escribe /ayuda.');
-    await tg.escuchar(manejarTelegram);
+    await tg.mensaje('👋 ¡Funciona! Este es tu bot. Arranca el servicio con: npm start');
+    console.log('Mensaje enviado: revisa Telegram.');
+  },
+  async revisar() {
+    mostrar(await revisar({ avisarSiNoHayNada: true }));
   },
 };
 
