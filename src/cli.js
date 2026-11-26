@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Línea de comandos: usar MoodleBot sin IA, o probar cada pieza por separado.
+// Línea de comandos: usar Daemon sin IA, o probar cada pieza por separado.
 import readline from 'node:readline/promises';
 import path from 'node:path';
 import { config, carpeta, telegramActivo } from './config.js';
@@ -11,7 +11,7 @@ import { solicitarEntrega, decidir, servicioVivo } from './aprobaciones.js';
 import { manejarTelegram } from './comandos.js';
 import { revisar } from './vigilante.js';
 
-const AYUDA = `MoodleBot — uso: npm run cli -- <comando>  (o: node src/cli.js <comando>)
+const AYUDA = `Daemon — uso: npm run cli -- <comando>  (o: node src/cli.js <comando>)
 Para dejar el bot funcionando (sesión viva + vigilante + Telegram): npm start
 
   login                      solo abre el navegador para iniciar sesión (déjalo abierto)

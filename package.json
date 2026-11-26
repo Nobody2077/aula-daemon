@@ -1,5 +1,5 @@
 {
-  "name": "moodlebot-asistente",
+  "name": "aula-daemon",
   "version": "0.1.0",
   "description": "Asistente de estudio para Moodle: conecta tu aula virtual con la IA que elijas (vía MCP) y aprueba cada entrega desde Telegram.",
   "type": "module",
@@ -9,7 +9,7 @@
     "node": ">=20.12"
   },
   "bin": {
-    "moodlebot": "src/cli.js"
+    "aula-daemon": "src/cli.js"
   },
   "scripts": {
     "start": "node src/servicio.js",

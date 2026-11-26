@@ -23,10 +23,25 @@ export async function abrirNavegador() {
   return { ctx, page };
 }
 
-// Logueado = aparece el menú de usuario (Moodle 3.x y 4.x). Mirar la URL no basta.
-const MENU_USUARIO = '#user-menu-toggle, .usermenu .userbutton';
-export const esperarSesion = (page, ms = 10 * 60 * 1000) => page.waitForSelector(MENU_USUARIO, { timeout: ms });
-export const estaLogueado = (page) => page.locator(MENU_USUARIO).first().isVisible().catch(() => false);
+// ¿Hay sesión? No miramos el menú de usuario (cada tema visual lo dibuja distinto y algunos
+// lo esconden): Moodle pone la clase "notloggedin" en <body> si no hay sesión, y la
+// sesskey solo existe con sesión iniciada. Funciona con cualquier tema.
+const haySesion = () =>
+  typeof M !== 'undefined' && !!M.cfg?.sesskey &&
+  !document.body.classList.contains('notloggedin') && !/\/login\//.test(location.pathname);
+
+export const estaLogueado = (page) => page.evaluate(haySesion).catch(() => false);
+
+// Espera a que la persona inicie sesión (ms = 0: sin límite). Revisa cada 2 s y aguanta
+// las navegaciones del login (que destruyen la página mientras tanto).
+export async function esperarSesion(page, ms = 10 * 60 * 1000) {
+  const limite = ms ? Date.now() + ms : Infinity;
+  while (Date.now() < limite) {
+    if (await estaLogueado(page)) return;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error('Se acabó el tiempo esperando el inicio de sesión');
+}
 
 // Reingreso sin contraseña: si el Moodle usa "Ingresar con Google/Microsoft", la cookie de
 // ese proveedor sí sobrevive días en el perfil del bot (la de Moodle no). Pulsamos el botón

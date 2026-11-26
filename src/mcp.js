@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Servidor MCP (Model Context Protocol): expone MoodleBot como "herramientas" que
+// Servidor MCP (Model Context Protocol): expone Daemon como "herramientas" que
 // cualquier IA compatible puede usar (Claude, Gemini CLI, Codex, Copilot, LM Studio…).
 // Se comunica por stdin/stdout, así que NUNCA hay que escribir en stdout con console.log.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -17,7 +17,7 @@ import { manejarTelegram } from './comandos.js';
 
 console.log = console.error; // por si alguna librería imprime: stdout es del protocolo
 
-const INSTRUCCIONES = `MoodleBot es un ASISTENTE DE ESTUDIO conectado al Moodle del estudiante.
+const INSTRUCCIONES = `Daemon es un ASISTENTE DE ESTUDIO conectado al Moodle del estudiante.
 Úsalo para: listar pendientes y fechas, leer consignas y materiales, explicar temas,
 ayudar con borradores que el estudiante revisa y completa, dar formato y preparar entregas.
 Reglas:
@@ -29,7 +29,7 @@ Reglas:
 3. Si aparece "navegador cerrado" o "sesión vencida", pide al estudiante que inicie sesión;
    nunca le pidas su contraseña.`;
 
-const server = new McpServer({ name: 'moodlebot', version: '0.1.0' }, { instructions: INSTRUCCIONES });
+const server = new McpServer({ name: 'daemon', version: '0.1.0' }, { instructions: INSTRUCCIONES });
 
 const texto = (dato) => ({
   content: [{ type: 'text', text: typeof dato === 'string' ? dato : JSON.stringify(dato, null, 2) }],
@@ -132,7 +132,7 @@ herramienta('telegram_avisar', 'Avisar por Telegram', 'Envía un mensaje corto a
 
 await server.connect(new StdioServerTransport());
 process.stdin.on('close', () => process.exit(0)); // la app de IA se cerró
-console.error('[moodlebot] servidor MCP listo', telegramActivo() ? '(Telegram activo)' : '(sin Telegram)');
+console.error('[daemon] servidor MCP listo', telegramActivo() ? '(Telegram activo)' : '(sin Telegram)');
 
 // Telegram admite un solo oyente por bot. Si el servicio (npm start) está vivo, él atiende
 // los botones; si no, los atiende este proceso. Se revisa cada minuto.

@@ -10,7 +10,7 @@ import { revisar } from './vigilante.js';
 import { carpeta, config } from './config.js';
 import { decidir, solicitarEntrega, solicitudesEsperando } from './aprobaciones.js';
 
-const AYUDA = `🤖 Comandos:
+const AYUDA = `💀 Daemon — comandos:
 /pendientes — tareas y fechas de los próximos 14 días
 /revisar — buscar ahora mismo actividades nuevas
 /entregar — subir un trabajo TUYO a una tarea (tú apruebas al final)

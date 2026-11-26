@@ -82,7 +82,7 @@ await enCola(asegurarSesion);
 log(`Listo. Latido cada ${LATIDO / MIN} min, vigilante cada ${VIGILAR / MIN} min.`);
 
 if (telegramActivo()) {
-  await tg.mensaje('🤖 Bot en línea y vigilando tu aula. Escribe /ayuda.').catch((e) => log('Telegram:', e.message));
+  await tg.mensaje('💀 Daemon en línea y vigilando tu aula. Escribe /ayuda.').catch((e) => log('Telegram:', e.message));
   await enCola(vigilar);
   setInterval(() => enCola(vigilar), VIGILAR);
   // los comandos de Telegram también pasan por la cola

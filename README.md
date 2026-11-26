@@ -1,15 +1,17 @@
-# 🤖 MoodleBot Asistente
+# 💀 Daemon
+
+> *El daemon que vigila tu aula mientras tú trabajas.* Un asistente para Moodle.
 
 **Tu Moodle + la IA que tú elijas + tú al mando desde el celular.**
 
-MoodleBot conecta tu aula virtual Moodle con un asistente de IA para que te ayude a
+Daemon conecta tu aula virtual Moodle con un asistente de IA para que te ayude a
 **organizarte y estudiar**: te muestra qué tienes pendiente, lee consignas y materiales,
 te ayuda a entenderlos, da formato a tus documentos y prepara tus entregas.
 **Nada se entrega sin tu aprobación**: te llega una captura a Telegram y tú decides con un botón.
 
 ```
  ┌──────────────┐   MCP    ┌──────────────┐  Playwright  ┌──────────┐
- │ Tu IA        │ ───────▶ │  MoodleBot   │ ───────────▶ │  Moodle  │
+ │ Tu IA        │ ───────▶ │  Daemon   │ ───────────▶ │  Moodle  │
  │ (Claude,     │          │  (tu PC)     │              │          │
  │  Gemini,     │          └──────┬───────┘              └──────────┘
  │  Copilot…)   │                 │ captura + ✅/❌
@@ -32,7 +34,7 @@ te ayuda a entenderlos, da formato a tus documentos y prepara tus entregas.
 
 ## 🎓 Uso responsable (léelo, en serio)
 
-MoodleBot es un **asistente de estudio**, no un "haz-mis-tareas".
+Daemon es un **asistente de estudio**, no un "haz-mis-tareas".
 
 - El trabajo que entregas tiene que ser **tuyo**: úsalo para entender, organizarte y mejorar,
   no para entregar algo que no escribiste ni revisaste.
@@ -48,8 +50,8 @@ MoodleBot es un **asistente de estudio**, no un "haz-mis-tareas".
 Necesitas [Node.js 20.12 o superior](https://nodejs.org) y Microsoft Edge o Google Chrome.
 
 ```bash
-git clone https://github.com/<tu-usuario>/moodlebot-asistente.git
-cd moodlebot-asistente
+git clone https://github.com/<tu-usuario>/aula-daemon.git
+cd aula-daemon
 npm install
 cp .env.example .env        # en Windows: copy .env.example .env
 ```
@@ -75,7 +77,7 @@ con internet y con esta ventana abierta.
 Por ejemplo, con Claude Code:
 
 ```bash
-claude mcp add moodlebot -- node /ruta/a/moodlebot-asistente/src/mcp.js
+claude mcp add daemon -- node /ruta/a/aula-daemon/src/mcp.js
 ```
 
 Y luego pídele cosas como:
