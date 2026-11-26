@@ -1,0 +1,15 @@
+# Dependencias
+node_modules/
+
+# Secretos: token de Telegram, tu Moodle
+.env
+
+# Perfil del navegador (cookies de sesión), descargas, PDFs y capturas de pantalla
+datos/
+
+# Por si acaso: trabajos y documentos sueltos nunca entran al repo
+*.pdf
+*.docx
+*.xlsx
+*.png
+!docs/img/*.png
