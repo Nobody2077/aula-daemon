@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config, carpeta, exigirMoodle } from './config.js';
-import { conPestana, conContexto, irA } from './navegador.js';
+import { conPestana, conContexto, irA, capturar } from './navegador.js';
 
 const url = (ruta) => {
   exigirMoodle();
@@ -185,9 +185,7 @@ export async function prepararEntrega(cmid, archivo) {
       await page.locator('.filemanager .fp-file, .filemanager .fp-filename-icon').first().waitFor({ timeout: 60000 });
 
       const archivos = await page.locator('.filemanager .fp-filename').allInnerTexts();
-      await page.locator('.filemanager').first().scrollIntoViewIfNeeded();
-      const captura = path.join(carpeta('capturas'), `entrega_${cmid}_preparada.png`);
-      await page.screenshot({ path: captura }); // solo lo visible: Telegram rechaza fotos muy altas
+      const captura = await capturar(page, path.join(carpeta('capturas'), `entrega_${cmid}_preparada.png`), { foco: '.filemanager' });
       return { cmid, titulo, archivos, captura };
     } catch (err) {
       await page.close().catch(() => {});
@@ -209,8 +207,7 @@ export async function confirmarEntrega(cmid) {
     const pideEnviar = await page
       .locator('button, input[type=submit]', { hasText: /Submit assignment|Enviar tarea/i })
       .count().catch(() => 0);
-    const captura = path.join(carpeta('capturas'), `entrega_${cmid}_guardada.png`);
-    await page.screenshot({ path: captura });
+    const captura = await capturar(page, path.join(carpeta('capturas'), `entrega_${cmid}_guardada.png`), { foco: '.submissionstatustable' });
     await page.close();
     return {
       cmid, estado, captura,
@@ -273,10 +270,11 @@ export async function responderForo(direccion, texto) {
 // Foto de lo que se ve ahora mismo en la ventana del bot (para /captura en Telegram).
 export async function capturaActual() {
   return conContexto(async (ctx) => {
-    const page = ctx.pages().at(-1);
+    // la última pestaña del Moodle (no una pestaña nueva vacía); si no hay, la última que exista
+    const paginas = ctx.pages();
+    const page = paginas.filter((p) => p.url().startsWith(config.moodleUrl)).at(-1) || paginas.at(-1);
     if (!page) throw new Error('La ventana del bot no tiene pestañas abiertas');
-    const captura = path.join(carpeta('capturas'), 'ahora.png');
-    await page.screenshot({ path: captura });
+    const captura = await capturar(page, path.join(carpeta('capturas'), 'ahora.png'));
     return { captura, url: page.url() };
   });
 }

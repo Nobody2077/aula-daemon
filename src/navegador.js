@@ -96,6 +96,23 @@ export async function conContexto(fn) {
   }
 }
 
+// Foto con tamaño fijo, sin importar cómo tengas la ventana: por un momento "emulamos" un
+// monitor de ancho x alto (como el modo responsive de F12), tomamos la foto y lo quitamos.
+// `foco` = selector que debe quedar a la vista en la foto (p. ej. el gestor de archivos).
+export async function capturar(page, ruta, { ancho = 1280, alto = 1000, foco } = {}) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: ancho, height: alto, deviceScaleFactor: 1, mobile: false });
+    await page.waitForTimeout(500); // que el tema reacomode el diseño al nuevo tamaño
+    if (foco) await page.locator(foco).first().scrollIntoViewIfNeeded().catch(() => {});
+    await page.screenshot({ path: ruta });
+  } finally {
+    await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
+    await cdp.detach().catch(() => {});
+  }
+  return ruta;
+}
+
 export async function irA(page, url, waitUntil = 'domcontentloaded') {
   await page.goto(url, { waitUntil });
   if (/\/login\/index\.php/.test(page.url())) {
