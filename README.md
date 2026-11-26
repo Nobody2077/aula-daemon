@@ -4,6 +4,10 @@
 
 **Tu Moodle + la IA que tú elijas + tú al mando desde el celular.**
 
+<p align="center">
+  <img src="docs/marco.svg" width="100%" alt="Daemon: avisos por Telegram, aprobación de entregas con captura e IA conectada por MCP (datos de ejemplo)">
+</p>
+
 Daemon conecta tu aula virtual Moodle con un asistente de IA para que te ayude a
 **organizarte y estudiar**: te muestra qué tienes pendiente, lee consignas y materiales,
 te ayuda a entenderlos, da formato a tus documentos y prepara tus entregas.
